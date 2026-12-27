@@ -1,0 +1,41 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PaymentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private array $payload = ['amount' => 1500, 'card_last4' => '1111'];
+
+    private array $headers = ['Idempotency-Key' => 'pedido-001'];
+
+    public function test_cria_pagamento(): void
+    {
+        $this->postJson('/api/payments', $this->payload, $this->headers)
+            ->assertCreated()
+            ->assertJsonPath('status', 'pending');
+    }
+
+    public function test_repeticao_nao_duplica(): void
+    {
+        $first = $this->postJson('/api/payments', $this->payload, $this->headers);
+
+        $this->postJson('/api/payments', $this->payload, $this->headers)
+            ->assertOk()
+            ->assertJsonPath('id', $first->json('id'));
+
+        $this->assertDatabaseCount('payments', 1);
+    }
+
+    public function test_mesma_chave_com_outro_valor_gera_conflito(): void
+    {
+        $this->postJson('/api/payments', $this->payload, $this->headers);
+
+        $this->postJson('/api/payments', ['amount' => 9999, 'card_last4' => '1111'], $this->headers)
+            ->assertConflict();
+    }
+}
