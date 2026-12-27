@@ -14,13 +14,17 @@ class PaymentController extends Controller
             'card_last4' => 'required|digits:4',
         ]);
 
-        $payment = Payment::create($data);
+        $key = $request->header('Idempotency-Key');
+        abort_if(!$key || strlen($key) > 255, 400, 'Envie o cabeçalho Idempotency-Key.');
 
-        return response()->json($payment->refresh(), 201);
-    }
+        $payment = Payment::createOrFirst(['idempotency_key' => $key], $data);
 
-    public function show(Payment $payment)
-    {
-        return $payment;
+        abort_if(
+            (int) $payment->amount !== (int) $data['amount'] || $payment->card_last4 !== $data['card_last4'],
+            409,
+            'Chave já usada com outros dados.'
+        );
+
+        return response()->json($payment->refresh(), $payment->wasRecentlyCreated ? 201 : 200);
     }
 }

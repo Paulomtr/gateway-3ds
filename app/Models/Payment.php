@@ -9,5 +9,5 @@ class Payment extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['amount', 'currency', 'status', 'card_last4'];
+    protected $fillable = ['amount', 'currency', 'status', 'card_last4', 'idempotency_key'];
 }
