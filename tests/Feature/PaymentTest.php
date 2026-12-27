@@ -17,7 +17,13 @@ class PaymentTest extends TestCase
     {
         $this->postJson('/api/payments', $this->payload, $this->headers)
             ->assertCreated()
-            ->assertJsonPath('status', 'pending');
+            ->assertJsonPath('status', 'authenticated');
+    }
+    public function test_emissor_recusa_cartao(): void
+    {
+        $this->postJson('/api/payments', ['amount' => 1500, 'card_last4' => '0000'], $this->headers)
+            ->assertCreated()
+            ->assertJsonPath('status', 'declined');
     }
 
     public function test_repeticao_nao_duplica(): void

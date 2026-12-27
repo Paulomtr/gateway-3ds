@@ -4,10 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Payment;
 use Illuminate\Http\Request;
+use App\Services\FakeIssuer;
 
 class PaymentController extends Controller
 {
-    public function store(Request $request)
+    public function store(Request $request, FakeIssuer $issuer)
     {
         $data = $request->validate([
             'amount' => 'required|integer|min:1',
@@ -24,6 +25,9 @@ class PaymentController extends Controller
             409,
             'Chave já usada com outros dados.'
         );
+        if ($payment->wasRecentlyCreated) {
+            $payment->update(['status' => $issuer->authenticate($payment->card_last4)]);
+        }
 
         return response()->json($payment->refresh(), $payment->wasRecentlyCreated ? 201 : 200);
     }
