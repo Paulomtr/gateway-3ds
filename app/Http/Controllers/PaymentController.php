@@ -31,4 +31,21 @@ class PaymentController extends Controller
 
         return response()->json($payment->refresh(), $payment->wasRecentlyCreated ? 201 : 200);
     }
+    public function show(Payment $payment)
+    {
+        return $payment;
+    }
+
+    public function challenge(Request $request, Payment $payment)
+    {
+        $data = $request->validate(['code' => 'required|digits:6']);
+
+        $updated = Payment::whereKey($payment->id)
+            ->where('status', 'challenge_required')
+            ->update(['status' => $data['code'] === '123456' ? 'authenticated' : 'declined']);
+
+        abort_if($updated === 0, 409, 'Este pagamento não aguarda um desafio.');
+
+        return $payment->refresh();
+    }
 }

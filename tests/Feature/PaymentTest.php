@@ -44,4 +44,17 @@ class PaymentTest extends TestCase
         $this->postJson('/api/payments', ['amount' => 9999, 'card_last4' => '1111'], $this->headers)
             ->assertConflict();
     }
+    public function test_desafio_com_codigo_correto(): void
+    {
+        $id = $this->postJson('/api/payments', ['amount' => 1500, 'card_last4' => '9999'], $this->headers)
+            ->assertJsonPath('status', 'challenge_required')
+            ->json('id');
+
+        $this->postJson("/api/payments/{$id}/challenge", ['code' => '123456'])
+            ->assertOk()
+            ->assertJsonPath('status', 'authenticated');
+
+        $this->postJson("/api/payments/{$id}/challenge", ['code' => '123456'])
+            ->assertConflict();
+    }
 }
