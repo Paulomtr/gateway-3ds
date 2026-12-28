@@ -10,4 +10,9 @@ class AuthTest extends TestCase
     {
         $this->postJson('/api/payments', [])->assertUnauthorized();
     }
+
+    public function test_sem_cabecalho_json_responde_401(): void
+    {
+        $this->post('/api/payments')->assertUnauthorized();
+    }
 }
