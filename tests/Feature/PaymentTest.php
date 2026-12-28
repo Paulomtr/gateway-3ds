@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use App\Models\User;
+use Laravel\Sanctum\Sanctum;
+
 class PaymentTest extends TestCase
 {
     use RefreshDatabase;
@@ -12,7 +15,11 @@ class PaymentTest extends TestCase
     private array $payload = ['amount' => 1500, 'card_last4' => '1111'];
 
     private array $headers = ['Idempotency-Key' => 'pedido-001'];
-
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Sanctum::actingAs(User::factory()->create());
+    }
     public function test_cria_pagamento(): void
     {
         $this->postJson('/api/payments', $this->payload, $this->headers)
