@@ -64,4 +64,14 @@ class PaymentTest extends TestCase
         $this->postJson("/api/payments/{$id}/challenge", ['code' => '123456'])
             ->assertConflict();
     }
+
+    public function test_outro_usuario_nao_ve_o_pagamento(): void
+    {
+        $id = $this->postJson('/api/payments', $this->payload, $this->headers)->json('id');
+
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson("/api/payments/{$id}")->assertNotFound();
+        $this->postJson("/api/payments/{$id}/challenge", ['code' => '123456'])->assertNotFound();
+    }
 }

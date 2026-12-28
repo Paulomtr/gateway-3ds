@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Payment;
-use Illuminate\Http\Request;
 use App\Services\FakeIssuer;
+use Illuminate\Http\Request;
 
 class PaymentController extends Controller
 {
@@ -16,28 +16,37 @@ class PaymentController extends Controller
         ]);
 
         $key = $request->header('Idempotency-Key');
-        abort_if(!$key || strlen($key) > 255, 400, 'Envie o cabeçalho Idempotency-Key.');
+        abort_if(! $key || strlen($key) > 255, 400, 'Envie o cabeçalho Idempotency-Key.');
 
-        $payment = Payment::createOrFirst(['idempotency_key' => $key], $data);
+        $payment = Payment::createOrFirst(
+            ['user_id' => $request->user()->id, 'idempotency_key' => $key],
+            $data
+        );
 
         abort_if(
             (int) $payment->amount !== (int) $data['amount'] || $payment->card_last4 !== $data['card_last4'],
             409,
             'Chave já usada com outros dados.'
         );
+
         if ($payment->wasRecentlyCreated) {
             $payment->update(['status' => $issuer->authenticate($payment->card_last4)]);
         }
 
         return response()->json($payment->refresh(), $payment->wasRecentlyCreated ? 201 : 200);
     }
-    public function show(Payment $payment)
+
+    public function show(Request $request, Payment $payment)
     {
+        abort_if((int) $payment->user_id !== $request->user()->id, 404);
+
         return $payment;
     }
 
     public function challenge(Request $request, Payment $payment)
     {
+        abort_if((int) $payment->user_id !== $request->user()->id, 404);
+
         $data = $request->validate(['code' => 'required|digits:6']);
 
         $updated = Payment::whereKey($payment->id)
